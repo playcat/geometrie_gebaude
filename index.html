@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cube Building Viewer</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f0e8;
+    --card: #ffffff;
+    --border: #d4cbb8;
+    --text: #2c2416;
+    --muted: #8c7e6a;
+    --accent: #c8941f;
+    --accent-light: #f4c14e;
+    --shadow: 0 2px 12px rgba(44,36,22,0.08);
+    --cube-top: #f4c14e;
+    --cube-front: #d9a02a;
+    --cube-side: #e8b13c;
+    --cube-edge: #6b4e15;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    letter-spacing: -0.02em;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .input-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 2rem;
+  }
+
+  label {
+    display: block;
+    font-weight: 500;
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+    line-height: 1.6;
+  }
+
+  textarea {
+    width: 100%;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.1rem;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    resize: vertical;
+    min-height: 90px;
+    line-height: 1.6;
+    transition: border-color 0.2s;
+  }
+
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    align-items: center;
+  }
+
+  button {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    padding: 0.6rem 1.5rem;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: #b5850e;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(200,148,31,0.3);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .error {
+    color: #b33;
+    font-size: 0.85rem;
+    margin-top: 0.5rem;
+    display: none;
+  }
+
+  .views {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  @media (max-width: 640px) {
+    .views { grid-template-columns: 1fr; }
+  }
+
+  .view-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    box-shadow: var(--shadow);
+    display: none;
+  }
+
+  .view-card.visible { display: block; }
+
+  .view-title {
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-align: center;
+    margin-bottom: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Cube Building Viewer</h1>
+  <p class="subtitle">Enter a top-view height map — first row is the back, last row is the front.</p>
+
+  <div class="input-card">
+    <label for="grid">Height map (Bauplan von oben)</label>
+    <div class="hint">
+      One row per line, values separated by spaces.<br>
+      Example: &nbsp;1 0 3 &nbsp;/&nbsp; 3 2 3 &nbsp;/&nbsp; 0 1 0
+    </div>
+    <textarea id="grid" rows="4" spellcheck="false" placeholder="1 0 3&#10;3 2 3&#10;0 1 0">1 0 3
+3 2 3
+0 1 0</textarea>
+    <div class="btn-row">
+      <button class="btn-primary" id="renderBtn">Render</button>
+      <button class="btn-secondary" id="clearBtn">Clear</button>
+    </div>
+    <div class="error" id="error"></div>
+  </div>
+
+  <div class="views">
+    <div class="view-card" id="frontCard">
+      <div class="view-title">Front view · von vorne</div>
+      <canvas id="frontCanvas" width="800" height="800"></canvas>
+    </div>
+    <div class="view-card" id="backCard">
+      <div class="view-title">Back view · von hinten</div>
+      <canvas id="backCanvas" width="800" height="800"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+// === Parsing ===
+function parseGrid(text) {
+  const lines = text.trim().split('\n').filter(l => l.trim().length > 0);
+  if (lines.length === 0) throw new Error('Empty input.');
+  const grid = [];
+  let cols = null;
+  for (let i = 0; i < lines.length; i++) {
+    const row = lines[i].trim().split(/\s+/).map(Number);
+    if (row.some(isNaN)) throw new Error(`Non-numeric value on line ${i + 1}.`);
+    if (row.some(v => v < 0 || v > 9)) throw new Error(`Values must be 0–9 (line ${i + 1}).`);
+    if (cols === null) cols = row.length;
+    else if (row.length !== cols) throw new Error(`Inconsistent row lengths (line ${i + 1}).`);
+    grid.push(row);
+  }
+  return grid;
+}
+
+function rotate180(grid) {
+  return grid.slice().reverse().map(row => row.slice().reverse());
+}
+
+// === Cabinet projection ===
+const DX = [1.0, 0.0];
+const DZ = [0.0, 1.0];
+const DY = [0.5, 0.5];
+
+function pt(x, y, z) {
+  return [x * DX[0] + y * DY[0] + z * DZ[0],
+          x * DX[1] + y * DY[1] + z * DZ[1]];
+}
+
+function heightAt(grid, r, c) {
+  if (r >= 0 && r < grid.length && c >= 0 && c < grid[0].length) return grid[r][c];
+  return 0;
+}
+
+// === Face generation ===
+const COLORS = { top: '#f4c14e', front: '#d9a02a', side: '#e8b13c' };
+const EDGE = '#6b4e15';
+
+function getFaces(x, y, z, showFront, showSide, showTop) {
+  const out = [];
+  if (showFront) {
+    out.push({ pts: [pt(x,y,z), pt(x+1,y,z), pt(x+1,y,z+1), pt(x,y,z+1)], col: COLORS.front });
+  }
+  if (showSide) {
+    out.push({ pts: [pt(x+1,y,z), pt(x+1,y+1,z), pt(x+1,y+1,z+1), pt(x+1,y,z+1)], col: COLORS.side });
+  }
+  if (showTop) {
+    out.push({ pts: [pt(x,y,z+1), pt(x+1,y,z+1), pt(x+1,y+1,z+1), pt(x,y+1,z+1)], col: COLORS.top });
+  }
+  return out;
+}
+
+// === Render to canvas ===
+function renderGrid(grid, canvas) {
+  const rows = grid.length;
+  const cols = grid[0].length;
+
+  // Collect cubes
+  const cubes = [];
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++)
+      for (let z = 0; z < grid[r][c]; z++)
+        cubes.push([r, c, z]);
+
+  // Painter sort: back first (large depth), low z first, right first (large c)
+  cubes.sort((a, b) => {
+    const da = rows - 1 - a[0], db = rows - 1 - b[0];
+    if (db !== da) return db - da;           // back first
+    if (a[2] !== b[2]) return a[2] - b[2];   // low z first
+    if (b[1] !== a[1]) return b[1] - a[1];   // right first
+    return 0;
+  });
+
+  // Collect all face polygons
+  const polys = [];
+  for (const [r, c, z] of cubes) {
+    const showFront = z >= heightAt(grid, r + 1, c);
+    const showSide  = z >= heightAt(grid, r, c + 1);
+    const showTop   = z === grid[r][c] - 1;
+    for (const face of getFaces(c, rows - 1 - r, z, showFront, showSide, showTop)) {
+      polys.push(face);
+    }
+  }
+
+  // Compute bounding box of all points
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const f of polys) {
+    for (const [px, py] of f.pts) {
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    }
+  }
+
+  const modelW = maxX - minX;
+  const modelH = maxY - minY;
+  const pad = 0.5;
+
+  // Size canvas to fit
+  const cw = canvas.width;
+  const ch = canvas.height;
+  const scale = Math.min(cw / (modelW + 2 * pad), ch / (modelH + 2 * pad));
+
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, cw, ch);
+
+  function toScreen(px, py) {
+    const sx = (px - minX + pad) * scale;
+    const sy = ch - (py - minY + pad) * scale;   // flip y
+    return [sx, sy];
+  }
+
+  // Draw faces
+  for (const f of polys) {
+    ctx.beginPath();
+    const [sx0, sy0] = toScreen(f.pts[0][0], f.pts[0][1]);
+    ctx.moveTo(sx0, sy0);
+    for (let i = 1; i < f.pts.length; i++) {
+      const [sx, sy] = toScreen(f.pts[i][0], f.pts[i][1]);
+      ctx.lineTo(sx, sy);
+    }
+    ctx.closePath();
+    ctx.fillStyle = f.col;
+    ctx.fill();
+    ctx.strokeStyle = EDGE;
+    ctx.lineWidth = 1.8;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+}
+
+// === UI ===
+const gridEl = document.getElementById('grid');
+const errorEl = document.getElementById('error');
+const frontCard = document.getElementById('frontCard');
+const backCard = document.getElementById('backCard');
+const frontCanvas = document.getElementById('frontCanvas');
+const backCanvas = document.getElementById('backCanvas');
+
+document.getElementById('renderBtn').addEventListener('click', () => {
+  errorEl.style.display = 'none';
+  try {
+    const grid = parseGrid(gridEl.value);
+    frontCard.classList.add('visible');
+    backCard.classList.add('visible');
+    renderGrid(grid, frontCanvas);
+    renderGrid(rotate180(grid), backCanvas);
+  } catch (e) {
+    errorEl.textContent = e.message;
+    errorEl.style.display = 'block';
+    frontCard.classList.remove('visible');
+    backCard.classList.remove('visible');
+  }
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  gridEl.value = '';
+  errorEl.style.display = 'none';
+  frontCard.classList.remove('visible');
+  backCard.classList.remove('visible');
+});
+
+// Render default on load
+document.getElementById('renderBtn').click();
+</script>
+</body>
+</html>
+
